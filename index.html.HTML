@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteio de Prêmios</title>
+    <style>
+        /* --- ESTILO GERAL --- */
+        body {
+            background-color: #1e272e;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container { text-align: center; padding: 20px; }
+        .escondido { display: none !important; }
+
+        /* --- ESTILO DO FORMULÁRIO --- */
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            color: #333;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 320px;
+        }
+
+        .input-group { text-align: left; margin-bottom: 15px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; }
+        .input-group input { 
+            width: 100%; padding: 12px; border: 1px solid #ccc; 
+            border-radius: 8px; box-sizing: border-box; 
+        }
+
+        /* --- ESTILO DA ROLETA --- */
+        .roleta-wrapper {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin: 20px auto;
+        }
+
+        .marcador {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background: #fff;
+            clip-path: polygon(100% 0, 0 0, 50% 100%);
+            z-index: 20;
+        }
+
+        .roleta {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            border: 8px solid #fff;
+            background: #fff;
+            transition: transform 5s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .fatia {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: bottom right;
+            transform: rotate(calc(60deg * var(--i))); 
+            background-color: var(--cor);
+            clip-path: polygon(0 0, 100% 0, 100% 100%); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fatia span {
+            position: absolute;
+            transform: rotate(45deg);
+            top: 40px;
+            right: 15px;
+            font-weight: bold;
+            color: #000;
+            width: 80px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        /* --- BOTÕES --- */
+        button {
+            background: #05c46b;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+        }
+
+        #btnGirar { background: #ff3f34; margin-top: 20px; }
+        button:hover { opacity: 0.9; transform: scale(1.02); }
+        button:disabled { background: #555; cursor: not-allowed; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="area-cadastro" class="card">
+            <h2 style="margin-top:0">Dados da Compra</h2>
+            <div class="input-group">
+                <label>Nome:</label>
+                <input type="text" id="nome" placeholder="Seu nome">
+            </div>
+            <div class="input-group">
+                <label>WhatsApp:</label>
+                <input type="tel" id="telefone" placeholder="(00) 00000-0000">
+            </div>
+            <div class="input-group">
+                <label>Valor da Compra (R$):</label>
+                <input type="number" id="valorCompra" placeholder="Ex: 65.00">
+            </div>
+            <button id="btnConfirmar">VER ROLETA</button>
+        </div>
+
+        <div id="area-roleta" class="escondido">
+            <h2 id="boas-vindas"></h2>
+            <div class="roleta-wrapper">
+                <div class="marcador"></div>
+                <div id="roleta" class="roleta">
+                    <div class="fatia" style="--i:0;--cor:#ff3f34;"><span>Meia</span></div>
+                    <div class="fatia" style="--i:1;--cor:#ff9f1a;"><span>Capa</span></div>
+                    <div class="fatia" style="--i:2;--cor:#fff200;"><span>Cupom</span></div>
+                    <div class="fatia" style="--i:3;--cor:#05c46b;"><span>Meia</span></div>
+                    <div class="fatia" style="--i:4;--cor:#0fbcf9;"><span>Capa</span></div>
+                    <div class="fatia" style="--i:5;--cor:#575fcf;"><span>Surpresa</span></div>
+                </div>
+            </div>
+            <button id="btnGirar">GIRAR ROLETA!</button>
+            <h2 id="resultado" style="margin-top: 20px; color: #05c46b;"></h2>
+        </div>
+    </div>
+
+    <script>
+        const areaCadastro = document.getElementById('area-cadastro');
+        const areaRoleta = document.getElementById('area-roleta');
+        const btnConfirmar = document.getElementById('btnConfirmar');
+        const btnGirar = document.getElementById('btnGirar');
+        const roleta = document.getElementById('roleta');
+        const resultado = document.getElementById('resultado');
+
+        let dadosCliente = {};
+        let grausAtuais = 0;
+
+        // Função para trocar de tela
+        btnConfirmar.addEventListener('click', () => {
+            const nome = document.getElementById('nome').value;
+            const telefone = document.getElementById('telefone').value;
+            const valor = parseFloat(document.getElementById('valorCompra').value);
+
+            if (!nome || !telefone || isNaN(valor)) {
+                alert("Preencha todos os campos!");
+                return;
+            }
+
+            dadosCliente = { nome, telefone, valor };
+            
+            areaCadastro.classList.add('escondido');
+            areaRoleta.classList.remove('escondido'); // MOSTRA A ROLETA
+            document.getElementById('boas-vindas').innerText = `Boa sorte, ${nome}!`;
+        });
+
+        // Função do Giro
+        btnGirar.addEventListener('click', () => {
+            btnGirar.disabled = true;
+            resultado.innerText = "Sorteando...";
+
+            let indiceSorteado;
+            const v = dadosCliente.valor;
+
+            // Lógica de prêmios por valor
+            if (v >= 10 && v < 50) {
+                indiceSorteado = 0; // Para na Meia
+            } else if (v >= 50 && v <= 100) {
+                indiceSorteado = 1; // Para na Capa
+            } else {
+                indiceSorteado = 5; // Surpresa
+            }
+
+            const premios = ["um Par de Meias", "uma Capa de Celular", "um Cupom", "um Par de Meias", "uma Capa de Celular", "um Brinde Surpresa"];
+            
+            // Cálculo do giro (5 voltas + angulo da fatia)
+            const anguloFatia = (360 - (indiceSorteado * 60)) - 30;
+            grausAtuais += 1800 + anguloFatia;
+            
+            roleta.style.transform = `rotate(${grausAtuais}deg)`;
+
+            setTimeout(() => {
+                btnGirar.style.display = 'none';
+                resultado.innerHTML = `🎉 PARABÉNS!<br>${dadosCliente.nome}, você ganhou ${premios[indiceSorteado]}!`;
+            }, 5000);
+        });
+    </script>
